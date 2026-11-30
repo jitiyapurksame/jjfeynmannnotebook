@@ -170,6 +170,49 @@ function boot() {
   f.click('City'); await wait(10); ok(f.d.querySelector('.stage svg').innerHTML.includes('#4A5560'), 'City scene paper applies');
   f.click('Countryside'); await wait(10); ok(f.d.querySelector('.stage svg').innerHTML.includes('#C0392B'), 'Countryside scene paper applies');
 
+  // Nov 2026: Start again button + birds & cars build kits
+  const z = boot(); await wait(600);
+  const zc = () => z.d.querySelectorAll('.stage svg [data-id]').length;
+  const zTable = async () => { try { z.click('Promenade'); } catch (e) {} await wait(30); z.click('Drawing Table'); await wait(40); };
+  await zTable(); z.click('Start again'); await wait(20);
+  ok(z.d.querySelectorAll('.sheet').length === 0, 'Start again on an empty table does not ask anything');
+  z.click('Blocky Captain'); await wait(20); ok(zc() === 7, 'figure added before Start again');
+  z.click('Start again'); await wait(20);
+  const dsh = () => [...z.d.querySelectorAll('.sheet')].pop();
+  ok(dsh() && /keep this draft in your Sketchbook/.test(dsh().textContent) && /Yes, stow it first/.test(dsh().textContent) && /No, wipe it away/.test(dsh().textContent), 'Start again asks whether to keep the draft in the Sketchbook');
+  await z.dialog(null, 'Cancel'); ok(zc() === 7, 'Cancel keeps the drawing untouched');
+  z.click('Start again'); await wait(20); await z.dialog(null, 'No, wipe'); await wait(60);
+  ok(zc() === 0, 'No, wipe it away clears the table');
+  z.click('Promenade'); await wait(30); z.click('Chart Room'); await wait(30); ok(z.d.querySelectorAll('.card').length === 0, 'wiping does not add a sketch');
+  await zTable(); z.click('Blocky Captain'); await wait(20); z.click('Start again'); await wait(20); await z.dialog(null, 'Yes, stow'); await wait(200);
+  ok(zc() === 0, 'Yes, stow it first starts a fresh page afterwards');
+  z.click('Promenade'); await wait(30); ok(z.hud().includes('8 mi') && z.hud().includes('10 coal'), 'draft stowed from Start again earns the usual drawing reward');
+  z.click('Chart Room'); await wait(30); ok(z.d.querySelectorAll('.card img').length === 1, 'draft was saved in the Sketchbook');
+  await zTable(); z.click('Birds & Cars'); await wait(10);
+  ok(z.d.querySelectorAll('.kits .kit').length === 6, 'Birds & Cars section shows 6 kits');
+  ok(z.d.querySelector('[aria-label="Dove (locked)"]') && z.d.querySelector('[aria-label="Parrot (locked)"]') && z.d.querySelector('[aria-label="Camper van (locked)"]') && z.d.querySelector('[aria-label="Race beetle (locked)"]'), 'Dove, Parrot, Camper van and Race beetle start locked');
+  ok(!z.d.querySelector('[aria-label="Pigeon (locked)"]') && !z.d.querySelector('[aria-label="Beetle car (locked)"]'), 'Pigeon and Beetle car are free');
+  z.click('Pigeon'); await wait(20); ok(zc() === 9, 'Pigeon kit adds 9 grouped parts');
+  const gs = new Set(); z.d.querySelectorAll('.stage svg [data-id]').forEach(e => gs.add(e.getAttribute('data-id'))); ok(gs.size === 9, 'pigeon parts are separate pieces');
+  z.click('Beetle car'); await wait(20); ok(zc() === 16, 'Beetle car kit adds 7 parts');
+  z.click('Dove (locked)'); await wait(20); ok(zc() === 16 && /stow 1 more drawing to unlock/.test(z.d.body.textContent), 'locked Dove explains how to unlock (1 drawing already stowed)');
+  ok(z.d.querySelectorAll('.tgrid .tray').length === 14 && z.d.querySelectorAll('.tgrid .tray.lk').length === 6, 'bird parts: 14 shown, 6 locked');
+  z.click('Olive branch (locked)'); await wait(10); ok(zc() === 16, 'locked part cannot be added');
+  z.click('Wing'); await wait(10); ok(zc() === 17, 'free bird part can be added');
+  z.click('Car parts'); await wait(10); ok(z.d.querySelectorAll('.tgrid .tray').length === 12, 'car parts: 12 shown');
+  z.click('Wheel'); await wait(10); ok(zc() === 18, 'free car part can be added');
+  z.click('Stow it'); await wait(200); ok(/New bird & car pieces unlocked: Dove, Olive branch/.test(z.d.body.textContent), 'second stowed drawing unlocks Dove and the olive branch');
+  await zTable(); z.click('Birds & Cars'); await wait(10);
+  ok(!z.d.querySelector('[aria-label="Dove (locked)"]') && !!z.d.querySelector('[aria-label="Parrot (locked)"]'), 'Dove open, Parrot still locked');
+  z.click('Dove'); await wait(20); ok(zc() === 9 && z.d.querySelector('.stage svg').innerHTML.includes('#4DAA57'), 'Dove kit adds 8 parts plus the olive branch');
+  z.click('Start again'); await wait(20); await z.dialog(null, 'No, wipe'); await wait(60); z.click('Birds & Cars'); await wait(10);
+  ok(!z.d.querySelector('[aria-label="Dove (locked)"]'), 'unlocked kits stay unlocked after a fresh page');
+  for (let i = 3; i <= 6; i++) { z.click('Pigeon'); await wait(10); z.click('Stow it'); await wait(150); await zTable(); z.click('Birds & Cars'); await wait(10); }
+  ok(!z.d.body.querySelector('.kits .kit.lk'), 'six stowed drawings unlock every kit');
+  for (const nm of ['Parrot', 'Camper van', 'Race beetle']) { const n0 = zc(); z.click(nm); await wait(10); ok(zc() > n0, nm + ' kit adds parts'); }
+  z.click('Car parts'); await wait(10); ok(z.d.querySelectorAll('.tgrid .tray.lk').length === 0, 'all car parts unlocked');
+  const dom0 = new Set(); z.d.querySelectorAll('.stage svg [data-id]').forEach(e => dom0.add(e.getAttribute('data-id'))); ok(!/undefined|NaN/.test(z.d.querySelector('.stage svg').innerHTML), 'kits render without NaN or undefined');
+
   console.log(failed ? `\n${failed} check(s) FAILED` : '\nAll checks passed');
   process.exit(failed ? 1 : 0);
 })();
