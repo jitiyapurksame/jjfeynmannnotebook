@@ -4,7 +4,8 @@ const { JSDOM } = require('jsdom');
 const fs = require('fs');
 const path = require('path');
 const fi = require('fake-indexeddb');
-const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+const gjs = fs.readFileSync(path.join(__dirname, 'gallery.js'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace('<script src="gallery.js"></script>', () => '<script>' + gjs + '</script>');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let failed = 0;
 const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!cond) failed++; };
@@ -14,7 +15,7 @@ function boot() {
   const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://x.test/',
     beforeParse(w) { w.indexedDB = new fi.IDBFactory(); w.scrollTo = () => {}; w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder; w.Blob = w.Blob || Blob;
       w.Image = class { set src(v) { setTimeout(() => this.onload && this.onload(), 0); } };
-      w.HTMLCanvasElement.prototype.getContext = () => ({ drawImage() {} });
+      w.HTMLCanvasElement.prototype.getContext = () => ({ drawImage() {}, fillRect() {} });
       w.HTMLCanvasElement.prototype.toBlob = function (cb) { cb(new w.Blob(['x'], { type: 'image/png' })); };
       w.URL.createObjectURL = () => 'blob:test'; w.URL.revokeObjectURL = () => {}; delete w.alert; delete w.confirm; delete w.prompt;
       w.addEventListener('error', e => { console.log('FAIL page error: ' + e.message); failed++; }); } });
@@ -212,6 +213,45 @@ function boot() {
   for (const nm of ['Parrot', 'Camper van', 'Race beetle']) { const n0 = zc(); z.click(nm); await wait(10); ok(zc() > n0, nm + ' kit adds parts'); }
   z.click('Car parts'); await wait(10); ok(z.d.querySelectorAll('.tgrid .tray.lk').length === 0, 'all car parts unlocked');
   const dom0 = new Set(); z.d.querySelectorAll('.stage svg [data-id]').forEach(e => dom0.add(e.getAttribute('data-id'))); ok(!/undefined|NaN/.test(z.d.querySelector('.stage svg').innerHTML), 'kits render without NaN or undefined');
+
+  // ---- Captain's Gallery ----
+  const g = boot(); await wait(600); const G = g.dom.window.Gallery;
+  g.dom.window.Blob.prototype.arrayBuffer = g.dom.window.Blob.prototype.arrayBuffer || function () { return Promise.resolve(new ArrayBuffer(1)); };
+  ok(g.text().includes("Captain's Gallery"), 'home has the Captain\'s Gallery button');
+  const h0 = g.hud(); g.click("Captain's Gallery"); await wait(150);
+  ok(g.text().includes('0 of ' + G.MAX + ' pictures') && g.text().includes('Your gallery is empty'), 'gallery opens empty with a picture counter');
+  const addPic = async (kind, src, who) => {
+    g.click('Stow a picture'); await wait(20);
+    if (kind === 'draw') { g.click('My drawing'); await wait(20); return false; }
+    g.click('iPad Photos'); const inp = g.d.querySelectorAll('input[type=file]')[1];
+    Object.defineProperty(inp, 'files', { value: [new g.dom.window.File(['x'], 'p.jpg', { type: 'image/jpeg' })], configurable: true });
+    inp.dispatchEvent(new g.dom.window.Event('change')); await wait(250);
+    g.click(src); await wait(20);
+    if (who != null) { const si = g.d.querySelector('.dline'); const sv = [...g.d.querySelectorAll('button')].find(b => b.textContent.includes('Stow it')); ok(sv.disabled, 'Stow it is locked until the source is written'); g.fire(si, who); ok(!sv.disabled, 'writing the source unlocks Stow it'); }
+    g.click('Stow it'); await wait(250); return true;
+  };
+  await addPic('photo', 'I did');
+  ok(g.text().includes('1 of ') && g.text().includes('I took it') && g.text().includes('Cargo Hold'), 'own picture is stowed in the Cargo Hold');
+  g.d.querySelector('.back').click(); await wait(30); ok(g.hud() !== h0, 'own picture earns miles and coal'); g.click("Captain's Gallery"); await wait(100);
+  await addPic('photo', 'Found online', 'example.com');
+  await addPic('photo', 'Not sure');
+  ok(g.text().includes('3 of '), 'three pictures stowed (online one needed a source)');
+  g.d.querySelectorAll('.card:not(.prev)')[0].click(); await wait(30);
+  ok(g.text().includes('Unknown, so private') || g.text().includes('Private use only'), 'picture detail shows the ship\'s rules');
+  g.click('Make it a favourite'); await wait(80); ok(g.text().includes('Captain\u2019s favourite'), 'favourite toggles');
+  g.click('Rename'); await wait(20); await g.dialog('Pigeon', 'Save'); await wait(80); ok(g.text().includes('Pigeon'), 'picture can be renamed');
+  g.click('Stow in'); await wait(20); await g.dialog(null, 'Birds'); await wait(80); ok(g.text().includes('Birds'), 'picture can be stowed in a cabin');
+  g.click('Throw overboard'); await wait(20); await g.dialog(null, 'Throw overboard'); await wait(100); ok(g.text().includes('2 of '), 'picture can be thrown overboard');
+  // limit and warning
+  const P = G._t.P; while (P.length < G.WARN) P.push({ id: 'f' + P.length, title: 'f', blob: new g.dom.window.Blob(['x']), src: 'mine', cab: null, at: 1 });
+  g.d.querySelector('.back').click(); await wait(30); g.click("Captain's Gallery"); await wait(100);
+  ok(g.text().includes('nearly full') && g.text().includes('Google Drive'), 'warning appears at ' + G.WARN + ' pictures and mentions Google Drive');
+  while (P.length < G.MAX) P.push({ id: 'g' + P.length, title: 'g', blob: new g.dom.window.Blob(['x']), src: 'mine', cab: null, at: 1 });
+  g.d.querySelector('.back').click(); await wait(30); g.click("Captain's Gallery"); await wait(100);
+  ok(g.text().includes('gallery is full') && g.text().includes('Gallery full: export first'), 'at ' + G.MAX + ' pictures the gallery is full');
+  g.click('Gallery full'); await wait(30); ok([...g.d.querySelectorAll('.sheet')].length === 1, 'adding is blocked with a message'); await g.dialog(null, 'OK');
+  ok(G._t.crc(new TextEncoder().encode('123456789')) === 0xCBF43926, 'zip CRC32 is correct');
+  const zp = G._t.zip([{ n: 'a.txt', d: new TextEncoder().encode('hi') }]); ok(new DataView(zp[0]).getUint32(0, true) === 0x04034b50 && new DataView(zp[zp.length - 1]).getUint32(0, true) === 0x06054b50 && new DataView(zp[zp.length - 1]).getUint16(10, true) === 1, 'zip has valid headers and one file');
 
   console.log(failed ? `\n${failed} check(s) FAILED` : '\nAll checks passed');
   process.exit(failed ? 1 : 0);

@@ -77,6 +77,7 @@ textarea.ruled{border:0;border-radius:0;background:repeating-linear-gradient(#fb
 .note{opacity:.8;font-size:15px}.empty{opacity:.7;padding:24px 0;text-align:center}
 </style></head>
 <body><div id="app"></div>
+<script src="gallery.js"></script>
 <script>
 (function(){
 'use strict';
@@ -219,6 +220,7 @@ due?h('div',{class:'banner'},'🛟 Lifeboat drill: make a backup code so nothing
 big('📝',"Captain's Quick Notes",'Pin an idea on the Notice Board',()=>go('quick')),
 big('🎨',"Captain's Drawing Table",S.drawDraft&&S.drawDraft.length?'An unfinished drawing is waiting':'Build with blocks and a Blocky Captain',()=>openTable(null)),
 big('📖',"Captain's Log",S.logDraft?'An unfinished page is waiting':'Write first, sort it later',()=>openLog(null)),
+big('🖼️',"Captain's Gallery",'Your private pictures, no social media',()=>go('gallery')),
 hold?h('p',{class:'note'},'⚓ '+hold+' in the Cargo Hold, ready to stow in a cabin'):null,
 big('🛒',"The Purser's Shop",'Spend your coal on outfits and papers',()=>go('shop')),
 big('🛟','Lifeboat','Make or use a backup code',()=>go('lifeboat'),'life'),
@@ -725,7 +727,8 @@ h('img',{src:it.image,alt:'',style:'width:100%;border-radius:8px;background:#fff
 h('p',{class:'note'},"This is an older picture, so it can't be edited. You can throw it overboard."),
 h('button',{class:'act',onclick:()=>renameItem(it)},'🏷️ Rename'),h('button',{class:'act red',onclick:()=>delItem(it.id)},'🗑 Delete'));}
 
-function render(){const v={note:notePage,pic:picPage,home,quick,shelf:shelfView,table:tablePage,shop,lifeboat,logpage:logPage}[view]();const a=document.getElementById('app');a.replaceChildren(v);}
+const API={h,fill,ask,say,askText,dlg,toast,award,back,big,uid,svgUrl,drawings:()=>S.items.filter(i=>i.type==='drawing'&&i.scene)};
+function render(){const v={note:notePage,pic:picPage,home,quick,shelf:shelfView,table:tablePage,shop,lifeboat,logpage:logPage,gallery:()=>window.Gallery.page(API)}[view]();const a=document.getElementById('app');a.replaceChildren(v);}
 
 (async function init(){
 try{try{await openDb();}catch(e){mem=true;S.temp=true;}await migrate();await reload();S.draft=(await getMeta('draft'))||'';S.shipName=(await getMeta('shipname'))||DEFNAME;S.shipEmoji=(await getMeta('shipemoji'))||DEFEMO;document.title=shipName();S.lastBackup=(await getMeta('lastBackup'))||0;S.logDraft=(await getMeta('logdraft'))||null;S.drawDraft=(await getMeta('drawdraft'))||null;S.ledger=(await getMeta('ledger'))||{miles:0,coal:0,stars:0};S.owned=(await getMeta('owned'))||[];S.scenes=(await getMeta('scenes'))||[];S.kits=(await getMeta('kits'))||[];

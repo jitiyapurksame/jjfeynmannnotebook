@@ -5,7 +5,8 @@ A single-file, ocean-liner-themed capture app for Jitiya's son: pin quick notes,
 ## Files
 | File | Purpose |
 |---|---|
-| `index.html` | The whole app (plain JavaScript + CSS, **no libraries, no CDN, no build step**). Deploy this. |
+| `gallery.js` | **Captain's Gallery** (Dec 2026). Loaded by `index.html` with `<script src="gallery.js">`. Deploy it next to `index.html`. |
+| `index.html` | The main app (plain JavaScript + CSS, **no libraries, no CDN, no build step**). Deploy this. |
 | `legacy/classic.html` | The old v1 app (React/Babel). Reference only; v2 does not need it. v2 imports its data once (see Migration). |
 | `verify.js`, `package.json` | Smoke tests (jsdom + fake-indexeddb). `npm install && npm run verify` |
 | `HANDOFF.md` | This file |
@@ -96,6 +97,18 @@ Text parts like `LIFEBOAT|<setId>|<i>|<n>|<data>`, 2500 characters each (`PART`)
 - Adding a kit/part: add the shape to `D`, colour in `DEF`, name in `NAMES`, then a `KITS` entry (kit) or a `BPARTS` list + optional `LOCK` need (part). The Beetle car and Camper van are original generic round/boxy retro shapes with no badge or logo; keep it that way. "volkswagen" is not a search keyword in the Items search (these live only in Birds & Cars).
 - `verify.js`: new checks for Start again (empty / cancel / wipe / keep + reward) and the kits (locked/free, unlock after 2 drawings, persistence, all six kits and all parts render).
 - Not tested on a real iPad: touch layout of the kit buttons (two per row) and the look of the white-on-parchment dove. Please try once.
+
+## Dec 2026 update 6 (Captain's Gallery, in its own file)
+- **Why a separate file:** `gallery.js` keeps the big `index.html` from growing. Both files must be deployed together. `index.html` hands helpers to it through the `API` object (above `render()`) and `window.Gallery.page(API)`; view name `gallery`; home button "Captain's Gallery".
+- **Own database:** IndexedDB `shiplog-gallery` (stores `pics`, `meta`). Pictures are NOT in `S.items` and NOT in the Lifeboat code (too big). The gallery tells J.J. to use Export instead.
+- **Picture record:** `{id,title,blob(JPEG ≤1280px),src:'mine'|'online'|'game'|'unk',who,kind:'photo'|'draw',cab,fav,at}`. Cabins (collections) are names in meta `cabs` (defaults Birds, Games, My creations). `cab:null` = Cargo Hold.
+- **Source rule:** online/game pictures cannot be stowed until a source (website or maker) is typed. "Not sure" is stowed as private, maker unknown.
+- **Privacy:** every picture is redrawn through a canvas to a JPEG, which removes EXIF/GPS. Nothing is uploaded anywhere.
+- **Size limit:** `MAX=100` pictures, warning from `WARN=80` (orange bar + banner mentioning Google Drive), at 100 adding is blocked. Change the two constants at the top of `gallery.js`.
+- **Export:** "Export to Google Drive" builds one `.zip` (pictures + `sources.txt`) with a tiny built-in zip writer, then opens the iPad share sheet (Save to Files / Google Drive). If sharing is unavailable it downloads the file. Afterwards it asks whether to throw the exported pictures overboard to make room.
+- **Rewards:** own picture +2 miles +2 coal; found-online with source +2 miles +3 coal; unknown +1 mile. Only the first 100 pictures ever stowed earn (`gcount`), so adding and deleting cannot farm coal.
+- **Not built yet:** Ask to share + Harbour Master PIN (button says "coming soon"), Lookout mission, rename/delete cabins, My drawing to gallery is tested only with stubs. Not tested on a real iPad: photo picker, camera, share sheet to Google Drive, storage with ~100 photos.
+- `verify.js` inlines `gallery.js` and has 17 new gallery checks.
 
 ## Known gaps / ideas
 - Not tested with real touch and Apple Pencil input; try drag, the gold rotate/resize dots, pen and eraser on the iPad first.
