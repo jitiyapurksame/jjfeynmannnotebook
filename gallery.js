@@ -155,11 +155,11 @@
 
   function addView() {
     const a = st.a, need = a.src === 'online' || a.src === 'game', ds = A.drawings().slice(0, 12);
-    const cam = fileIn(true), pho = fileIn(false);
+    const cam = fileIn(false), pho = fileIn(false);
     const back = A.h('button', { class: 'back', onclick: () => goV('grid') }, '\u2B05 Captain\u2019s Gallery');
     const step1 = A.h('div', { class: 'page' }, A.h('h3', {}, '1. Where did it come from?'), cam, pho,
       A.h('button', { class: 'chip' + (a.from === 'photos' ? ' on' : ''), style: 'margin:4px 4px 4px 0', onclick: () => { a.from = 'photos'; a.blob = null; pho.click(); } }, '📸 iPad Photos'),
-      A.h('button', { class: 'chip' + (a.from === 'cam' ? ' on' : ''), style: 'margin:4px 4px 4px 0', onclick: () => { a.from = 'cam'; a.blob = null; cam.click(); } }, '📷 Camera'),
+      A.h('button', { class: 'chip' + (a.from === 'cam' ? ' on' : ''), style: 'margin:4px 4px 4px 0', onclick: () => { a.from = 'cam'; a.blob = null; cam.click(); } }, '📷 Camera or Photos'),
       A.h('button', { class: 'chip' + (a.from === 'draw' ? ' on' : ''), style: 'margin:4px 4px 4px 0', onclick: () => { a.from = 'draw'; a.blob = null; a.src = 'mine'; repaint(); } }, '📐 My drawing'));
     if (a.from === 'draw' && !a.blob) step1.append(ds.length ? ds.map((d, i) => A.h('button', { class: 'opt', onclick: () => pickDrawing(d) }, '📐 ' + (d.title || 'Drawing ' + (ds.length - i)))) : A.h('p', { class: 'hint' }, 'No drawings yet. Make one at the Drawing Table first.'));
     const out = [back, A.h('h2', {}, 'Stow a picture'), A.h('p', { class: 'sub' }, 'Writing is only needed for pictures from online.'), step1];

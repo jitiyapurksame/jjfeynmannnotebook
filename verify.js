@@ -253,6 +253,22 @@ function boot() {
   ok(G._t.crc(new TextEncoder().encode('123456789')) === 0xCBF43926, 'zip CRC32 is correct');
   const zp = G._t.zip([{ n: 'a.txt', d: new TextEncoder().encode('hi') }]); ok(new DataView(zp[0]).getUint32(0, true) === 0x04034b50 && new DataView(zp[zp.length - 1]).getUint32(0, true) === 0x06054b50 && new DataView(zp[zp.length - 1]).getUint16(10, true) === 1, 'zip has valid headers and one file');
 
+  // Dec 2026: Castle & Princess pieces
+  const r = boot(); await wait(600);
+  const rc = () => r.d.querySelectorAll('.stage svg [data-id]').length;
+  r.click('Drawing Table'); await wait(40);
+  r.click('Blocky Princess'); await wait(20); ok(rc() === 9, 'Blocky Princess adds 9 parts (hair, torso, legs, gown, arms, head, tiara)');
+  r.click('🤴 Blocky Prince'); await wait(20); ok(rc() === 17, 'Blocky Prince adds 8 parts (cape, torso, legs, arms, head, crown)');
+  r.click('Items'); await wait(20); r.click('Castle & Princess'); await wait(20);
+  const names = ['Fairy-tale castle', 'Princess tower', 'Castle wall', 'Castle gate and drawbridge', 'Royal throne', 'Princess tiara', 'Magic wand', 'Glass slipper', 'Royal coach', 'Friendly dragon', 'Royal banner', 'Party flags', 'Rainbow', 'Firework', 'Confetti'];
+  ok(names.every(n => r.d.querySelector('[aria-label="' + n + '"]')), 'all 15 castle & princess items are in the category');
+  r.click('Fairy-tale castle'); await wait(20); ok(rc() === 18, 'tapping the castle adds it to the canvas');
+  r.click('Rainbow'); r.click('Confetti'); r.click('Firework'); await wait(20); ok(rc() === 21, 'rainbow, confetti and firework can be added');
+  const sv = r.d.querySelector('.stage svg').outerHTML; ok(!/undefined|NaN/.test(sv), 'castle scene draws without undefined or NaN');
+  const inp = r.d.querySelector('input.srch'); r.fire(inp, 'princess'); await wait(20);
+  ok(r.d.querySelector('[aria-label="Princess tiara"]') && r.d.querySelector('[aria-label="Fairy-tale castle"]'), 'searching "princess" finds castle pieces');
+  r.click('Scenes'); await wait(20); ok(r.text().includes('Kingdom') && /Kingdom.*0\/14/.test(r.text()), 'Kingdom scene is listed and locked at 14');
+
   console.log(failed ? `\n${failed} check(s) FAILED` : '\nAll checks passed');
   process.exit(failed ? 1 : 0);
 })();

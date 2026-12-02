@@ -110,6 +110,12 @@ Text parts like `LIFEBOAT|<setId>|<i>|<n>|<data>`, 2500 characters each (`PART`)
 - **Not built yet:** Ask to share + Harbour Master PIN (button says "coming soon"), Lookout mission, rename/delete cabins, My drawing to gallery is tested only with stubs. Not tested on a real iPad: photo picker, camera, share sheet to Google Drive, storage with ~100 photos.
 - `verify.js` inlines `gallery.js` and has 17 new gallery checks.
 
+## Dec 2026 update 7 (Castle & Princess)
+- **New Items category 👑 Castle & Princess** (`TABS`): Fairy-tale castle (`palace`), Princess tower, Castle wall, Castle gate and drawbridge, Royal throne, Crown, Princess tiara, Magic wand, Glass slipper, Royal coach, Friendly dragon, Royal banner, Party flags (`bunting`), Rainbow, Firework, Confetti, gown, cape, old castle, plus emoji (🏰 👸 🤴 🦄 🧚 🔔 ✨ 🎆 🎇). Shapes are in the SHAPES block (block "Castle & Princess"), all free. Rainbow and confetti ignore the colour swatches. Search words (`EN`) include princess / castle / fairy tale / celebration.
+- **Characters:** 👸 Blocky Princess and 🤴 Blocky Prince buttons (`figParts(fem,oid,mush,roy)`, roy 1 = princess with gown + tiara, 2 = prince with cape + crown). They ignore the shop outfit. Loose pieces tiara, crown, gown, cape are also in the Crew list.
+- **Scene:** "Kingdom" (castle on a hill under a rainbow), locked until 14 notes + drawings (`need:14` in `PAPERS`, same rule as Garden 3 / City 6 / Countryside 10). Change the number to make it easier.
+- `verify.js`: 10 new checks (figures, category, add pieces, search, locked scene). Not tested on a real iPad.
+
 ## Known gaps / ideas
 - Not tested with real touch and Apple Pencil input; try drag, the gold rotate/resize dots, pen and eraser on the iPad first.
 - No name box inside the Drawing Table (rename from the shelf).
