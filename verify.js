@@ -111,7 +111,7 @@ function boot() {
   // Oct 2026 (2): ship name, home order, copy / save text
   a.click('Promenade'); await wait(30);
   const kids = [...a.d.querySelector('.wrap').children];
-  const iBig = kids.findIndex(e => e.classList.contains('big')), iHud = kids.findIndex(e => e.classList.contains('hud')), iSh = kids.findIndex(e => e.classList.contains('shelves'));
+  const iBig = kids.findIndex(e => e.classList.contains('tiles')), iHud = kids.findIndex(e => e.classList.contains('hud')), iSh = kids.findIndex(e => e.classList.contains('shelves'));
   ok(iBig > -1 && iBig < iHud && iHud < iSh, 'home: big buttons first, rank then shelves at the bottom');
   ok(a.d.querySelector('svg.banner-art') && !a.d.querySelector('.cap') && a.d.querySelector('.shipemo').textContent === '🚢', 'home shows liner art and one default ship emoji');
   ok(a.d.getElementById('shipname').textContent === "J.J.'s Ship Log", 'default ship name');
@@ -252,6 +252,11 @@ function boot() {
   g.click('Gallery full'); await wait(30); ok([...g.d.querySelectorAll('.sheet')].length === 1, 'adding is blocked with a message'); await g.dialog(null, 'OK');
   ok(G._t.crc(new TextEncoder().encode('123456789')) === 0xCBF43926, 'zip CRC32 is correct');
   const zp = G._t.zip([{ n: 'a.txt', d: new TextEncoder().encode('hi') }]); ok(new DataView(zp[0]).getUint32(0, true) === 0x04034b50 && new DataView(zp[zp.length - 1]).getUint32(0, true) === 0x06054b50 && new DataView(zp[zp.length - 1]).getUint16(10, true) === 1, 'zip has valid headers and one file');
+
+  // Dec 2026: simplified home (4 big tiles + 2 small, nautical icons)
+  const hm = boot(); await wait(600);
+  ok(hm.d.querySelectorAll('.tiles .tile').length === 4 && hm.d.querySelectorAll('.minis .mini').length === 2, 'home has 4 big tiles and 2 small buttons');
+  ok(hm.d.querySelectorAll('.tile svg, .mini svg').length === 6, 'every home button has a drawn nautical icon');
 
   // Dec 2026: Castle & Princess pieces
   const r = boot(); await wait(600);

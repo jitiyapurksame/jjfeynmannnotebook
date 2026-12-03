@@ -116,6 +116,11 @@ Text parts like `LIFEBOAT|<setId>|<i>|<n>|<data>`, 2500 characters each (`PART`)
 - **Scene:** "Kingdom" (castle on a hill under a rainbow), locked until 14 notes + drawings (`need:14` in `PAPERS`, same rule as Garden 3 / City 6 / Countryside 10). Change the number to make it easier.
 - `verify.js`: 10 new checks (figures, category, add pieces, search, locked scene). Not tested on a real iPad.
 
+## Dec 2026 update 8 (simpler home, nautical icons)
+- Home now shows 4 big square tiles (Quick Notes, Captain's Gallery, Drawing Table, Captain's Log) in a 2x2 grid, then two small buttons (Purser's Shop, Lifeboat), so every action is on the first screen. Liner picture is shorter and the subtitle is "Where to, Captain?". Status and shelves stay below.
+- Icons are hand-drawn SVGs in `ICO` (message in a bottle, dividers, logbook with anchor, porthole, treasure chest, lifebuoy) instead of emoji. Tiles show "Unfinished drawing/page" when a draft is waiting; Lifeboat gets a red outline when a backup is due.
+- Gallery: unselected chips now dark text on cream; Camera option no longer forces `capture`, so iPad offers Take Photo / Photo Library.
+
 ## Known gaps / ideas
 - Not tested with real touch and Apple Pencil input; try drag, the gold rotate/resize dots, pen and eraser on the iPad first.
 - No name box inside the Drawing Table (rename from the shelf).
