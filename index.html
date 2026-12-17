@@ -127,7 +127,7 @@ const setMeta=(k,v)=>put('meta',{k,v});
 
 const DEFNAME="J.J.'s Ship Log",DEFEMO='🚢';
 const EMOS=['🚢','⛵','🛥️','🛳️','⚓','🧑‍✈️','🧭','🛟','🌊','🐳','🐙','🦈','🐬','🦀','🏴‍☠️','🔭','🚀','🛸','🤖','🦖','🐉','🔥','⚡','🌟','🎮','🔧','🧪','🎨','🦊','🐱'];
-let S={shipName:DEFNAME,shipEmoji:DEFEMO,items:[],cols:[],draft:'',lastBackup:0,logDraft:null,drawDraft:null,ledger:{miles:0,coal:0,stars:0},owned:[]};
+let S={shipName:DEFNAME,shipEmoji:DEFEMO,items:[],cols:[],draft:'',lastBackup:0,logDraft:null,drawDraft:null,drawKey:null,ledger:{miles:0,coal:0,stars:0},owned:[]};
 const shipName=()=>(S.shipName||'').trim()||DEFNAME;
 const shipEmoji=()=>(S.shipEmoji||'').trim()||DEFEMO;
 const firstEmoji=t=>{t=(t||'').trim();if(!t)return'';try{if(window.Intl&&Intl.Segmenter){return [...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(t)][0].segment;}}catch(e){}return [...t][0]||'';};
@@ -532,6 +532,11 @@ const EN={'e:🗽':'statue of liberty usa america','e:🗿':'moai easter island'
 const CATS=['All',...TABS.filter(t=>t[2]&&t[1]!=='Crew').map(t=>t[1])];
 const ITEMS=TABS.filter(t=>t[2]&&t[1]!=='Crew').flatMap(t=>t[2].map(k=>({k,t:t[1]})));
 const SUGG=['tree','flower','animal','car','food','space','building','engineer','mushroom','ship','france','japan','princess','castle','rainbow'];
+let galT=null,galPend=null;
+function galNow(key,scene){try{if(key&&window.Gallery&&window.Gallery.autosave)window.Gallery.autosave(API,key,JSON.parse(JSON.stringify(scene)));}catch(e){}}
+function galFlush(){clearTimeout(galT);if(galPend){const p=galPend;galPend=null;galNow(p.key,p.sc);}}
+function galAuto(){clearTimeout(galT);const key=drawEdit||S.drawKey;if(!key||!SC.some(o=>o.k!=='bg'))return;galPend={key,sc:JSON.parse(JSON.stringify(SC))};galT=setTimeout(galFlush,2000);}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)galFlush();});
 function openTable(item){drawEdit=item?item.id:null;SC=JSON.parse(JSON.stringify(item?item.scene:(S.drawDraft||[])));hist=[];redo=[];pick=null;mode='move';solo=false;go('table');}
 function tablePage(){
 const stage=h('div',{class:'stage'}),t1=h('div',{class:'tools'}),t2=h('div',{class:'tools'}),tray=h('div',{class:'trayrow'}),tabs=h('div',{class:'tabs'});
@@ -541,7 +546,7 @@ const pivot=l=>({x:l.reduce((a,x)=>a+x.x,0)/l.length,y:l.reduce((a,x)=>a+x.y,0)/
 const bases=l=>l.map(x=>({x:x.x,y:x.y,r:x.r,s:x.s}));
 const applyT=(l,base,pv,da,k)=>{const c=Math.cos(da*Math.PI/180),n=Math.sin(da*Math.PI/180);
 l.forEach((x,i)=>{const b=base[i],dx=b.x-pv.x,dy=b.y-pv.y;x.x=Math.round(pv.x+(dx*c-dy*n)*k);x.y=Math.round(pv.y+(dx*n+dy*c)*k);x.r=Math.round(b.r+da);x.s=+Math.min(6,Math.max(.2,b.s*k)).toFixed(3);});};
-const commit=()=>{if(!drawEdit){S.drawDraft=JSON.parse(JSON.stringify(SC));setMeta('drawdraft',S.drawDraft);}};
+const commit=()=>{if(!drawEdit){S.drawDraft=JSON.parse(JSON.stringify(SC));setMeta('drawdraft',S.drawDraft);if(!S.drawKey&&SC.some(o=>o.k!=='bg')){S.drawKey=uid();setMeta('drawkey',S.drawKey);}}galAuto();};
 const snap=()=>{hist.push(JSON.stringify(SC));if(hist.length>40)hist.shift();redo=[];};
 const ext=()=>{const o=O();if(!o)return'';const l=LIST();
 const hd=(x,y,t)=>`<circle data-h="${t}" cx="${x}" cy="${y}" r="18" fill="#C9A24B" stroke="#fff" stroke-width="3"/>`;
@@ -631,17 +636,17 @@ fill(kws,SUGG.map(x=>h('button',{class:'chip'+(q===x?' on':''),onclick:()=>{q=q=
 fill(cats,CATS.map(c=>h('button',{class:'chip'+(!q&&cat===c?' on':''),onclick:()=>{cat=c;q='';inp.value='';show();}},c)));};
 inp.addEventListener('input',()=>{q=inp.value;show();});show();fill(tray,inp,kws,cats,grid);};
 const saveNow=async()=>{const old=drawEdit&&S.items.find(i=>i.id===drawEdit);
-const it=old||{id:uid(),type:'drawing',text:'',collectionId:null,createdAt:Date.now()};
+const it=old||{id:S.drawKey||uid(),type:'drawing',text:'',collectionId:null,createdAt:Date.now()};
 it.scene=JSON.parse(JSON.stringify(SC));it.image=null;await put('items',it);if(!old)S.items.push(it);
-let tl='';if(!old){tl=await award({miles:8,coal:10});}return {old,tl};};
+let tl='';if(!old){tl=await award({miles:8,coal:10});}clearTimeout(galT);galPend=null;galNow(it.id,it.scene);return {old,tl};};
 const stowIt=async()=>{if(!SC.some(o=>o.k!=='bg')){say('Add something to the table first, Captain.');return;}
 const {old,tl}=await saveNow();
-if(!old){S.drawDraft=null;await setMeta('drawdraft',null);SC=[];}
+if(!old){S.drawDraft=null;S.drawKey=null;await setMeta('drawdraft',null);await setMeta('drawkey',null);SC=[];}
 toast((old?'Drawing updated ✓':'Hung in the Chart Room ⚓')+tl,tl.includes('🎉')?4000:2400);cur={kind:'drawing',col:old?'all':'hold'};go('shelf');};
 const fresh=async()=>{const has=SC.some(o=>o.k!=='bg');let tl='';
-if(has){const c=await dlg('Start a fresh page?',h('p',{class:'note',style:'color:#173A5C;margin:4px 0 10px'},drawEdit?'This picture is already in your Sketchbook. Do you want to keep your latest changes in it before you wipe the table?':'Do you want to keep this draft in your Sketchbook before you wipe the table?'),[['⚓ Yes, stow it first','keep'],['🧽 No, wipe it away','wipe','danger'],['Cancel',null,'ghost']]);
+let c=null;if(has){c=await dlg('Start a fresh page?',h('p',{class:'note',style:'color:#173A5C;margin:4px 0 10px'},drawEdit?'This picture is already in your Sketchbook. Do you want to keep your latest changes in it before you wipe the table?':'Do you want to keep this draft in your Sketchbook before you wipe the table?'),[['⚓ Yes, stow it first','keep'],['🧽 No, wipe it away','wipe','danger'],['Cancel',null,'ghost']]);
 if(!c)return;if(c==='keep'){const r=await saveNow();tl=r.tl;}}
-S.drawDraft=null;await setMeta('drawdraft',null);toast(has?(tl||' ')&&'Fresh page ✨'+tl:'Fresh page ✨',tl.includes('🎉')?4000:1800);openTable(null);};
+clearTimeout(galT);galPend=null;if(has&&c==='wipe'&&drawEdit){const oi=S.items.find(i=>i.id===drawEdit);if(oi)galNow(oi.id,oi.scene);}if(has&&c==='wipe'&&!drawEdit&&S.drawKey)window.Gallery&&window.Gallery.discard&&window.Gallery.discard(S.drawKey);S.drawDraft=null;S.drawKey=null;await setMeta('drawdraft',null);await setMeta('drawkey',null);toast(has?(tl||' ')&&'Fresh page ✨'+tl:'Fresh page ✨',tl.includes('🎉')?4000:1800);openTable(null);};
 const picSheet=blob=>{
 const name='drawing-'+new Date().toISOString().slice(0,10)+'.png',ov=h('div',{class:'sheet'});
 let url='';try{url=URL.createObjectURL(blob);}catch(e){}
@@ -762,7 +767,7 @@ const API={h,fill,ask,say,askText,dlg,toast,award,back,big,uid,svgUrl,drawings:(
 function render(){const v={note:notePage,pic:picPage,home,quick,shelf:shelfView,table:tablePage,shop,lifeboat,logpage:logPage,gallery:()=>window.Gallery.page(API)}[view]();const a=document.getElementById('app');a.replaceChildren(v);}
 
 (async function init(){
-try{try{await openDb();}catch(e){mem=true;S.temp=true;}await migrate();await reload();S.draft=(await getMeta('draft'))||'';S.shipName=(await getMeta('shipname'))||DEFNAME;S.shipEmoji=(await getMeta('shipemoji'))||DEFEMO;document.title=shipName();S.lastBackup=(await getMeta('lastBackup'))||0;S.logDraft=(await getMeta('logdraft'))||null;S.drawDraft=(await getMeta('drawdraft'))||null;S.ledger=(await getMeta('ledger'))||{miles:0,coal:0,stars:0};S.owned=(await getMeta('owned'))||[];S.scenes=(await getMeta('scenes'))||[];S.kits=(await getMeta('kits'))||[];
+try{try{await openDb();}catch(e){mem=true;S.temp=true;}await migrate();await reload();S.draft=(await getMeta('draft'))||'';S.shipName=(await getMeta('shipname'))||DEFNAME;S.shipEmoji=(await getMeta('shipemoji'))||DEFEMO;document.title=shipName();S.lastBackup=(await getMeta('lastBackup'))||0;S.logDraft=(await getMeta('logdraft'))||null;S.drawDraft=(await getMeta('drawdraft'))||null;S.drawKey=(await getMeta('drawkey'))||null;S.ledger=(await getMeta('ledger'))||{miles:0,coal:0,stars:0};S.owned=(await getMeta('owned'))||[];S.scenes=(await getMeta('scenes'))||[];S.kits=(await getMeta('kits'))||[];
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}
 catch(e){document.getElementById('app').append(h('div',{class:'wrap'},h('p',{class:'banner'},'The ship could not open its storage ('+e.message+'). Try another browser window, not Private mode.')));return;}
 try{render();}catch(e){document.getElementById('app').append(h('pre',{class:'banner'},'Error: '+e.message+'\n'+(e.stack||'')));}})();

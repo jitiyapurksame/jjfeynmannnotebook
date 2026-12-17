@@ -121,6 +121,12 @@ Text parts like `LIFEBOAT|<setId>|<i>|<n>|<data>`, 2500 characters each (`PART`)
 - Icons are hand-drawn SVGs in `ICO` (message in a bottle, dividers, logbook with anchor, porthole, treasure chest, lifebuoy) instead of emoji. Tiles show "Unfinished drawing/page" when a draft is waiting; Lifeboat gets a red outline when a backup is due.
 - Gallery: unselected chips now dark text on cream; Camera option no longer forces `capture`, so iPad offers Take Photo / Photo Library.
 
+## Dec 2026 update 9 (drawing autosave to gallery, cabin picker)
+- **Autosave:** every Drawing Table change (`commit()` -> `galAuto()`) is debounced 2 s, then `Gallery.autosave(API,key,scene)` renders a JPEG and writes ONE gallery picture per drawing (`drawId` = key) in cabin **My creations**, updating it in place. Key = `drawEdit` (existing drawing) or `S.drawKey` (meta `drawkey`, new draft). `saveNow()` makes the new item's id = `S.drawKey`, so the gallery picture stays linked after Stow. No coal/miles for autosaves (the drawing already earns +8/+10 on Stow) and they do not use `gcount`. Flushes when the page is hidden. Gallery full = skipped with one toast. "Start again -> wipe" of a new draft calls `Gallery.discard(key)`; wiping edits of an existing drawing re-syncs the gallery picture to the saved scene.
+- **Still true:** the drawing itself (Sketchbook/Chart Room item) is saved only by Stow it; the gallery picture is a mirror. Deleting a drawing does not delete its gallery picture (the gallery is separate).
+- **Cabin picker:** the Stow-a-picture screen now has "Which cabin?" (Cargo Hold, each cabin, New cabin). Default = the cabin currently being viewed. `save()` uses `a.cab`.
+- `verify.js`: 9 new checks (131 total).
+
 ## Known gaps / ideas
 - Not tested with real touch and Apple Pencil input; try drag, the gold rotate/resize dots, pen and eraser on the iPad first.
 - No name box inside the Drawing Table (rename from the shelf).

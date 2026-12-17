@@ -274,6 +274,32 @@ function boot() {
   ok(r.d.querySelector('[aria-label="Princess tiara"]') && r.d.querySelector('[aria-label="Fairy-tale castle"]'), 'searching "princess" finds castle pieces');
   r.click('Scenes'); await wait(20); ok(r.text().includes('Kingdom') && /Kingdom.*0\/14/.test(r.text()), 'Kingdom scene is listed and locked at 14');
 
+  // Dec 2026: drawings autosave into the gallery; cabin picker when stowing
+  const au = boot(); await wait(600); const AG = au.dom.window.Gallery;
+  au.dom.window.Blob.prototype.arrayBuffer = au.dom.window.Blob.prototype.arrayBuffer || function () { return Promise.resolve(new ArrayBuffer(1)); };
+  au.click('Drawing Table'); await wait(40); au.click('Birds & Cars'); await wait(10); au.click('Pigeon'); await wait(20);
+  ok(AG._t.P.length === 0, 'nothing is saved to the gallery the instant a piece is added (waits for a pause)');
+  await wait(2500);
+  ok(AG._t.P.length === 1 && AG._t.P[0].cab === 'My creations' && AG._t.P[0].kind === 'draw' && AG._t.P[0].drawId, 'drawing auto-saves into the gallery cabin My creations');
+  const k1 = AG._t.P[0].drawId; au.click('Beetle car'); await wait(2500);
+  ok(AG._t.P.length === 1 && AG._t.P[0].drawId === k1, 'more drawing updates the same gallery picture (no duplicates)');
+  au.click('Stow it'); await wait(300);
+  ok(AG._t.P.length === 1 && AG._t.P[0].drawId === k1, 'stowing keeps one gallery picture, linked to the same drawing');
+  await wait(2200); ok(AG._t.P.length === 1, 'no stray duplicate after stowing');
+  try { au.click('Promenade'); } catch (e) {} await wait(30); au.click('Drawing Table'); await wait(40); au.click('Birds & Cars'); await wait(10); au.click('Pigeon'); await wait(2500);
+  ok(AG._t.P.length === 2, 'a new drawing gets its own gallery picture');
+  au.click('Start again'); await wait(20); await au.dialog(null, 'No, wipe'); await wait(150);
+  ok(AG._t.P.length === 1, 'wiping a draft removes its auto-saved gallery picture');
+  // cabin picker
+  try { au.click('Promenade'); } catch (e) {} await wait(30); au.click("Captain's Gallery"); await wait(150); au.click('Stow a picture'); await wait(20);
+  au.click('iPad Photos'); const ci = au.d.querySelectorAll('input[type=file]')[1];
+  Object.defineProperty(ci, 'files', { value: [new au.dom.window.File(['x'], 'p.jpg', { type: 'image/jpeg' })], configurable: true });
+  ci.dispatchEvent(new au.dom.window.Event('change')); await wait(250); au.click('I did'); await wait(20);
+  ok(au.text().includes('Which cabin?') && au.text().includes('Birds') && au.text().includes('New cabin'), 'stow screen asks which cabin');
+  au.click('Birds'); await wait(20); au.click('Stow it'); await wait(250);
+  const bp = AG._t.P.find(p => p.kind === 'photo');
+  ok(bp && bp.cab === 'Birds' && au.text().includes('Birds'), 'picture chosen for Birds is stowed in Birds, not the Cargo Hold');
+
   console.log(failed ? `\n${failed} check(s) FAILED` : '\nAll checks passed');
   process.exit(failed ? 1 : 0);
 })();

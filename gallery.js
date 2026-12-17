@@ -67,7 +67,7 @@
 
   /* ---- actions ---- */
   const repaint = () => { if (box && box.isConnected) A.fill(box, view()); };
-  const goV = (v, id) => { st.v = v; if (id !== undefined) st.id = id; if (v === 'add') st.a = {}; repaint(); window.scrollTo(0, 0); };
+  const goV = (v, id) => { st.v = v; if (id !== undefined) st.id = id; if (v === 'add') st.a = { cab: cabs.includes(st.f) ? st.f : null }; repaint(); window.scrollTo(0, 0); };
   const cur = () => P.find(p => p.id === st.id);
   const full = () => A.say('Your gallery is full (' + MAX + ' pictures). Export your pictures to Google Drive, then throw some overboard to make room.');
 
@@ -76,11 +76,11 @@
     if (busy) return; if (P.length >= MAX) return full();
     busy = true;
     try {
-      const p = { id: A.uid(), title: 'Picture ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), blob: a.blob, src: a.src, who: (a.url || '').trim(), kind: a.from === 'draw' ? 'draw' : 'photo', cab: null, fav: 0, at: Date.now() };
+      const p = { id: A.uid(), title: 'Picture ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), blob: a.blob, src: a.src, who: (a.url || '').trim(), kind: a.from === 'draw' ? 'draw' : 'photo', cab: a.cab || null, fav: 0, at: Date.now() };
       await put('pics', p); P.unshift(p);
       let tl = '';
       if (gcount < MAX) { gcount++; await setM('gcount', gcount); tl = (await A.award(p.src === 'mine' ? { miles: 2, coal: 2 } : p.src === 'unk' ? { miles: 1 } : { miles: 2, coal: 3 })) || ''; }
-      A.toast('Stowed in the Cargo Hold ⚓' + tl, 2600); st.f = 'hold'; goV('grid');
+      A.toast('Stowed in ' + (p.cab ? 'the ' + p.cab + ' cabin' : 'the Cargo Hold') + ' ⚓' + tl, 2600); st.f = p.cab || 'hold'; goV('grid');
     } catch (e) { A.say('The picture could not be stowed: ' + e.message + '. If the iPad is full, export and throw some pictures overboard.'); }
     busy = false;
   }
@@ -162,6 +162,11 @@
       A.h('button', { class: 'chip' + (a.from === 'cam' ? ' on' : ''), style: 'margin:4px 4px 4px 0', onclick: () => { a.from = 'cam'; a.blob = null; cam.click(); } }, '📷 Camera or Photos'),
       A.h('button', { class: 'chip' + (a.from === 'draw' ? ' on' : ''), style: 'margin:4px 4px 4px 0', onclick: () => { a.from = 'draw'; a.blob = null; a.src = 'mine'; repaint(); } }, '📐 My drawing'));
     if (a.from === 'draw' && !a.blob) step1.append(ds.length ? ds.map((d, i) => A.h('button', { class: 'opt', onclick: () => pickDrawing(d) }, '📐 ' + (d.title || 'Drawing ' + (ds.length - i)))) : A.h('p', { class: 'hint' }, 'No drawings yet. Make one at the Drawing Table first.'));
+    const cabBlock = () => A.h('div', { class: 'page' }, A.h('h3', {}, (need ? '4' : a.from === 'draw' ? '2' : '3') + '. Which cabin?'),
+      A.h('p', { class: 'hint' }, 'Pick where it lives. You can change it later.'),
+      A.h('button', { class: 'chip' + (!a.cab ? ' on' : ''), style: 'margin:4px 4px 4px 0', onclick: () => { a.cab = null; repaint(); } }, '⚓ Cargo Hold'),
+      cabs.map(c => A.h('button', { class: 'chip' + (a.cab === c ? ' on' : ''), style: 'margin:4px 4px 4px 0', onclick: () => { a.cab = c; repaint(); } }, '🧰 ' + c)),
+      A.h('button', { class: 'chip', style: 'margin:4px 4px 4px 0', onclick: async () => { const n = await A.askText('Name the new cabin', ''); if (!n) return; const nm = n.slice(0, 24); if (!cabs.includes(nm)) { cabs.push(nm); await setM('cabs', cabs); } a.cab = nm; repaint(); } }, '➕ New cabin'));
     const out = [back, A.h('h2', {}, 'Stow a picture'), A.h('p', { class: 'sub' }, 'Writing is only needed for pictures from online.'), step1];
     if (a.blob) {
       const u = URL.createObjectURL(a.blob);
@@ -169,8 +174,8 @@
       if (a.from !== 'draw') out.push(A.h('div', { class: 'page' }, A.h('h3', {}, '2. Who made it?'), chipBtn('src', 'mine', '✅ I did'), chipBtn('src', 'online', '🧭 Found online'), chipBtn('src', 'game', '🎮 Game screenshot'), chipBtn('src', 'unk', '❓ Not sure')));
       if (a.src) {
         const ok = !need || (a.url || '').trim();
-        if (need) { const inp = A.h('input', { class: 'dline', placeholder: 'website name or who made it', value: a.url || '' }); const sv = A.h('button', { class: 'act', onclick: save }, '⚓ Stow it'); sv.disabled = !ok; inp.addEventListener('input', () => { a.url = inp.value; sv.disabled = !inp.value.trim(); }); out.push(A.h('div', { class: 'page' }, A.h('h3', {}, '3. Where did you find it?'), A.h('p', { class: 'hint' }, 'Write the website or who made it. This keeps you safe from copyright problems.'), inp), sv); }
-        else { out.push(A.h('div', { class: 'banner' }, a.src === 'unk' ? '❓ No problem. It is stowed as private, maker unknown.' : '✅ Yours! No source needed.')); out.push(A.h('button', { class: 'act', onclick: save }, '⚓ Stow it')); }
+        if (need) { const inp = A.h('input', { class: 'dline', placeholder: 'website name or who made it', value: a.url || '' }); const sv = A.h('button', { class: 'act', onclick: save }, '⚓ Stow it'); sv.disabled = !ok; inp.addEventListener('input', () => { a.url = inp.value; sv.disabled = !inp.value.trim(); }); out.push(A.h('div', { class: 'page' }, A.h('h3', {}, '3. Where did you find it?'), A.h('p', { class: 'hint' }, 'Write the website or who made it. This keeps you safe from copyright problems.'), inp), cabBlock(), sv); }
+        else { out.push(A.h('div', { class: 'banner' }, a.src === 'unk' ? '❓ No problem. It is stowed as private, maker unknown.' : '✅ Yours! No source needed.')); out.push(cabBlock(), A.h('button', { class: 'act', onclick: save }, '⚓ Stow it')); }
       }
     }
     return A.h('div', { class: 'wrap' }, out);
@@ -192,8 +197,35 @@
 
   function view() { return st.v === 'add' ? addView() : st.v === 'photo' ? photoView() : grid(); }
 
+  /* ---- autosave from the Drawing Table: one picture per drawing, updated in place, no coal (the drawing itself already earns) ---- */
+  let chain = Promise.resolve(), warnedFull = false;
+  const hasArt = sc => Array.isArray(sc) && sc.some(o => o.k !== 'bg');
+  function autosave(api, key, scene) {
+    chain = chain.then(async () => {
+      if (!key || !hasArt(scene)) return;
+      A = A || api;
+      if (!loaded) await load();
+      const blob = await fromDrawing({ scene });
+      let p = P.find(x => x.drawId === key);
+      if (p) { if (urls[p.id]) { try { URL.revokeObjectURL(urls[p.id]); } catch (e) {} delete urls[p.id]; } p.blob = blob; await put('pics', p); return; }
+      if (P.length >= MAX) { if (!warnedFull) { warnedFull = true; A.toast('Gallery is full, so this drawing was not auto-saved. Export some pictures first.', 3500); } return; }
+      if (!cabs.includes('My creations')) { cabs.push('My creations'); await setM('cabs', cabs); }
+      p = { id: A.uid(), drawId: key, title: 'Drawing ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), blob, src: 'mine', who: '', kind: 'draw', cab: 'My creations', fav: 0, at: Date.now() };
+      await put('pics', p); P.unshift(p); repaint();
+    }).catch(() => {});
+    return chain;
+  }
+  function discard(key) {
+    chain = chain.then(async () => {
+      if (!key) return; if (!loaded) await load();
+      const p = P.find(x => x.drawId === key); if (!p) return;
+      await del('pics', p.id); P = P.filter(x => x !== p);
+    }).catch(() => {});
+    return chain;
+  }
+
   window.Gallery = {
-    MAX, WARN,
+    MAX, WARN, autosave, discard,
     page(api) {
       A = api; st.v = 'grid'; box = A.h('div', {});
       if (!loaded) { box.append(A.h('div', { class: 'wrap' }, A.h('p', { class: 'sub' }, 'Opening the gallery…'))); load().then(repaint).catch(e => box.replaceChildren(A.h('p', { class: 'banner' }, 'The gallery could not open: ' + e.message))); }
