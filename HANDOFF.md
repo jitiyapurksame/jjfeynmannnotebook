@@ -139,3 +139,8 @@ Text parts like `LIFEBOAT|<setId>|<i>|<n>|<data>`, 2500 characters each (`PART`)
 
 ## Starter prompt for the next conversation
 > I'm continuing "J.J.'s Ship Log v2". I've attached the handoff zip. Please read HANDOFF.md first, keep the single-file / no-library / in-page-dialog rules, keep the ratchet scoring, and run `npm run verify` (or equivalent) before handing back any change. Next I'd like to: [describe the change].
+
+## Dec 2026 update 10 (failed saves are no longer silent)
+- `tx` (both files) now rejects on `onabort` (a quota error aborts the transaction; the main app had no handler, so saves hung silently), reopens the database once if Safari dropped it, and shows `window.ShipWarn` on any failed write.
+- A warning also shows when storage cannot open (memory-only mode). Open timeout raised from 2.5 s to 10 s. Gallery autosave failures are no longer swallowed.
+- Keep it that way: never add an empty `catch` around a save.

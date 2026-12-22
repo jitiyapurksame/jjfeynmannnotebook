@@ -300,6 +300,20 @@ function boot() {
   const bp = AG._t.P.find(p => p.kind === 'photo');
   ok(bp && bp.cab === 'Birds' && au.text().includes('Birds'), 'picture chosen for Birds is stowed in Birds, not the Cargo Hold');
 
+  // Full storage: every write aborts, the way a quota error does
+  process.on('unhandledRejection', e => { if (!/Storage is full/.test(e && e.message)) { console.error(e); process.exit(1); } });
+  const fs1 = boot(); await wait(600);
+  const proto = fi.IDBObjectStore.prototype, realPut = proto.put;
+  fs1.click('Quick Notes'); await wait(60);
+  proto.put = function (v) { const r = realPut.call(this, v); this.transaction.abort(); return r; };
+  const ta = fs1.d.querySelector('textarea'); ta.value = 'keep me';
+  fs1.click('Pin it'); await wait(200);
+  ok(fs1.d.getElementById('shipwarn') && fs1.d.body.textContent.includes('NOT SAVED'), 'full storage shows a warning');
+  ok(fs1.d.querySelector('textarea').value === 'keep me', 'words stay on screen when the save fails');
+  proto.put = realPut;
+  fs1.click('Pin it'); await wait(300);
+  ok(fs1.text().includes('keep me'), 'the note saves once space is back');
+
   console.log(failed ? `\n${failed} check(s) FAILED` : '\nAll checks passed');
   process.exit(failed ? 1 : 0);
 })();

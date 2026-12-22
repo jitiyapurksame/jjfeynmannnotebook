@@ -12,7 +12,7 @@
 
   /* ---- storage (own database, in-memory fallback if IndexedDB is blocked) ---- */
   const open = () => new Promise((res, rej) => {
-    const to = setTimeout(() => rej(new Error('storage timed out')), 2500);
+    const to = setTimeout(() => rej(new Error('storage timed out')), 10000);
     try {
       const r = indexedDB.open('shiplog-gallery', 1);
       r.onupgradeneeded = () => { r.result.createObjectStore('pics', { keyPath: 'id' }); r.result.createObjectStore('meta', { keyPath: 'k' }); };
@@ -20,17 +20,24 @@
       r.onerror = () => { clearTimeout(to); rej(r.error); };
     } catch (e) { clearTimeout(to); rej(e); }
   });
-  const tx = (s, m, f) => new Promise((res, rej) => {
+  const warn = m => window.ShipWarn && window.ShipWarn(m);
+  const txOnce = (s, m, f) => new Promise((res, rej) => {
     const t = db.transaction(s, m), q = f(t.objectStore(s));
     t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('Storage is full'));
   });
+  const tx = async (s, m, f) => {
+    try {
+      try { return await txOnce(s, m, f); }
+      catch (e) { if (!e || !['InvalidStateError', 'UnknownError', 'TransactionInactiveError'].includes(e.name)) throw e; await open(); return await txOnce(s, m, f); }
+    } catch (e) { if (m === 'readwrite') warn(); throw e; }
+  };
   const getAll = s => mem ? Promise.resolve([...M[s].values()]) : tx(s, 'readonly', o => o.getAll());
   const put = (s, v) => mem ? (M[s].set(v.k || v.id, v), Promise.resolve()) : tx(s, 'readwrite', o => o.put(v));
   const del = (s, id) => mem ? (M[s].delete(id), Promise.resolve()) : tx(s, 'readwrite', o => o.delete(id));
   const meta = async (k, d) => { const r = mem ? M.meta.get(k) : await tx('meta', 'readonly', o => o.get(k)); return r ? r.v : d; };
   const setM = (k, v) => put('meta', { k, v });
   async function load() {
-    try { await open(); } catch (e) { mem = true; }
+    try { await open(); } catch (e) { mem = true; warn('The gallery storage did not open, so new pictures will NOT be saved. Close the app and open it again.'); }
     P = (await getAll('pics')).sort((a, b) => b.at - a.at);
     cabs = await meta('cabs', DEFC.slice()); gcount = await meta('gcount', 0); loaded = true;
   }
@@ -212,7 +219,7 @@
       if (!cabs.includes('My creations')) { cabs.push('My creations'); await setM('cabs', cabs); }
       p = { id: A.uid(), drawId: key, title: 'Drawing ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), blob, src: 'mine', who: '', kind: 'draw', cab: 'My creations', fav: 0, at: Date.now() };
       await put('pics', p); P.unshift(p); repaint();
-    }).catch(() => {});
+    }).catch(() => { warn('Your drawing was NOT copied to the gallery. The iPad may be full. Press Stow it and ask a grown-up to free up space.'); });
     return chain;
   }
   function discard(key) {

@@ -114,10 +114,17 @@ function hud(){const L=S.ledger,R=rank(L.miles);return h('div',{class:'hud'},h('
 
 /* ---------- storage (IndexedDB) ---------- */
 let db,mem=null;const M={items:new Map(),cols:new Map(),meta:new Map()};
-const openDb=()=>new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error('storage timed out')),2500);try{const r=indexedDB.open('shiplog2',1);
+const openDb=()=>new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error('storage timed out')),10000);try{const r=indexedDB.open('shiplog2',1);
 r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('items',{keyPath:'id'});d.createObjectStore('cols',{keyPath:'id'});d.createObjectStore('meta',{keyPath:'k'});};
 r.onsuccess=()=>{clearTimeout(to);db=r.result;res();};r.onerror=()=>{clearTimeout(to);rej(r.error);};}catch(e){clearTimeout(to);rej(e);}});
-const tx=(s,m,f)=>new Promise((res,rej)=>{const t=db.transaction(s,m);const q=f(t.objectStore(s));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);});
+/* A failed save must never be silent: show a banner that stays until J.J. taps OK. */
+const FULLMSG='NOT SAVED. The iPad could not keep your last change. Do not close the app. Copy any words you wrote, ask a grown-up to free up iPad space, then save again.';
+function shipWarn(msg){let b=document.getElementById('shipwarn');if(b)b.remove();
+b=h('div',{id:'shipwarn',class:'banner',role:'alert',style:'position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:999;background:#B5412F;color:#fff;border-color:#fff'},h('p',{style:'margin:0 0 8px'},'⚠️ '+(msg||FULLMSG)),h('button',{class:'act sm',onclick:()=>b.remove()},'OK'));document.body.append(b);}
+window.ShipWarn=shipWarn;
+const txOnce=(s,m,f)=>new Promise((res,rej)=>{const t=db.transaction(s,m);const q=f(t.objectStore(s));t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>rej(t.error||new Error('Storage is full'));});
+/* Safari can drop the database connection after the app sleeps: reopen once and retry. */
+const tx=async(s,m,f)=>{try{try{return await txOnce(s,m,f);}catch(e){if(!e||!['InvalidStateError','UnknownError','TransactionInactiveError'].includes(e.name))throw e;await openDb();return await txOnce(s,m,f);}}catch(e){if(m==='readwrite')shipWarn();throw e;}};
 const all=s=>mem?Promise.resolve([...M[s].values()]):tx(s,'readonly',st=>st.getAll());
 const put=(s,v)=>mem?(M[s].set(v.k||v.id,v),Promise.resolve()):tx(s,'readwrite',st=>st.put(v));
 const del=(s,id)=>mem?(M[s].delete(id),Promise.resolve()):tx(s,'readwrite',st=>st.delete(id));
@@ -769,7 +776,8 @@ function render(){const v={note:notePage,pic:picPage,home,quick,shelf:shelfView,
 (async function init(){
 try{try{await openDb();}catch(e){mem=true;S.temp=true;}await migrate();await reload();S.draft=(await getMeta('draft'))||'';S.shipName=(await getMeta('shipname'))||DEFNAME;S.shipEmoji=(await getMeta('shipemoji'))||DEFEMO;document.title=shipName();S.lastBackup=(await getMeta('lastBackup'))||0;S.logDraft=(await getMeta('logdraft'))||null;S.drawDraft=(await getMeta('drawdraft'))||null;S.drawKey=(await getMeta('drawkey'))||null;S.ledger=(await getMeta('ledger'))||{miles:0,coal:0,stars:0};S.owned=(await getMeta('owned'))||[];S.scenes=(await getMeta('scenes'))||[];S.kits=(await getMeta('kits'))||[];
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}
-catch(e){document.getElementById('app').append(h('div',{class:'wrap'},h('p',{class:'banner'},'The ship could not open its storage ('+e.message+'). Try another browser window, not Private mode.')));return;}
+catch(e){document.getElementById('app').append(h('div',{class:'wrap'},h('p',{class:'banner'},'The ship could not open its storage ('+e.message+'). If the iPad is full, free up some space and open the app again. Do not use Private mode.')));return;}
+if(mem)shipWarn('Storage did not open, so NOTHING will be saved right now. Close the app and open it again (not in Private mode).');
 try{render();}catch(e){document.getElementById('app').append(h('pre',{class:'banner'},'Error: '+e.message+'\n'+(e.stack||'')));}})();
 })();
 </script></body></html>
